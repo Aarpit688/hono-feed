@@ -240,10 +240,11 @@ app.get('/feed', (c) =>
 
 ## 追加のレスポンスヘッダー
 
-`serveFeed` を自分でラップしなくて済むように、省略可能なヘッダーを 2 つ用意しています。どちらも既定では送りません。
+`serveFeed` は、フィードの `language` が `en-US` のような正しい言語タグなら、どのフォーマットでも `Content-Language` を送ります。`en_US` のような不正な値の場合は、ヘッダーを付けないだけでフィードはそのまま返します。次の 3 つのオプションで、このヘッダーを変えたり、ほかのヘッダーを追加したりできます。
 
+- `contentLanguage` は、`Content-Language` を `'en-US'` のような言語タグや、`'en, ja'` のようなカンマ区切りの一覧で上書きします。不正なタグを渡すと例外を投げます。`false` を渡すとヘッダーを送りません。`etagFrom` による `304` はフィードの `language` が分かる前に返るので、その `304` にもヘッダーを付けたい場合は、このオプションを指定します。
 - `robots` は `X-Robots-Tag` を送ります。`robots: 'noindex'` を指定すると、フィードは検索結果に出なくなり、リーダーからは引き続き取得できます。
-- `contentDisposition` は `Content-Disposition` を送ります。`{ filename: 'feed.xml' }` なら `inline; filename="feed.xml"` になります。`type: 'attachment'` を追加すると、ブラウザーで表示せずダウンロードさせます。文字列を渡した場合は、そのまま送ります。ファイル名が ASCII 以外なら、RFC 8187 の `filename*` も付きます。どちらの値も制御文字を含むと例外を投げるので、ユーザー入力から作った値でヘッダーが分割されることはありません。
+- `contentDisposition` は `Content-Disposition` を送ります。`{ filename: 'feed.xml' }` なら `inline; filename="feed.xml"` になります。`type: 'attachment'` を追加すると、ブラウザーで表示せずダウンロードさせます。文字列を渡した場合は、そのまま送ります。ファイル名が ASCII 以外なら、RFC 8187 の `filename*` も付きます。どの値も制御文字を含むと例外を投げるので、ユーザー入力から作った値でヘッダーが分割されることはありません。
 
 ```ts
 serveFeed(c, input, {
@@ -407,6 +408,7 @@ new Feed({ title: 'Blog', link: 'https://example.com/', absolutizeContent: true 
 | `etagFrom` | `() => string \| Promise<string>` | – | `input` の解決やシリアライズをせずに、低コストで取れる値で `If-None-Match` に答える ([304 で処理を省く](#304-で処理を省く)を参照) |
 | `lastModified` | `boolean` | `true` | `feed.updated` から `Last-Modified` を送る。未設定なら記事の最も新しい日付を使う |
 | `baseUrl` | `string` | リクエストの origin | 相対 URL を絶対 URL に変換するときの基準 |
+| `contentLanguage` | `string \| false` | `feed.language` | `Content-Language` ヘッダー。`'en-US'` など。`false` で省略 ([追加のレスポンスヘッダー](#追加のレスポンスヘッダー) を参照) |
 | `robots` | `string` | – | `X-Robots-Tag` ヘッダー。`'noindex'` など ([追加のレスポンスヘッダー](#追加のレスポンスヘッダー) を参照) |
 | `contentDisposition` | `string \| ContentDispositionOptions` | – | `Content-Disposition` ヘッダー。`{ filename: 'feed.xml' }` など ([追加のレスポンスヘッダー](#追加のレスポンスヘッダー) を参照) |
 | `pretty` | `boolean` | `false` | 出力をインデントして読みやすくする |

@@ -29,6 +29,7 @@ import {
   DEFAULT_CACHE_CONTROL,
   etagMatches,
   extraHeaders,
+  feedContentLanguage,
   isConditionalMethod,
   notModified,
   respond,
@@ -347,6 +348,10 @@ function finishServeFeed(
 
   return respond(c, body, {
     link: webSubLinkHeader(resolved.options.hub, feedUrl, base),
+    contentLanguage:
+      options.contentLanguage === undefined
+        ? feedContentLanguage(resolved.options.language)
+        : undefined,
     extraHeaders: extraHeaders(options),
     contentType: CONTENT_TYPE[format],
     cacheControl,

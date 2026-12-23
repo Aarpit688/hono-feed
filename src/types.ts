@@ -615,6 +615,10 @@ export interface ServeFeedOptions {
    * `Content-Disposition` header. A raw string is sent as-is; `{ filename }` builds `inline; filename="…"` (non-ASCII names also get an RFC 8187 `filename*`), or `attachment` with `type: 'attachment'` to make browsers download the feed instead of rendering it. Omitted by default.
    */
   contentDisposition?: string | ContentDispositionOptions
+  /**
+   * `Content-Language` header. Defaults to the feed's `language` when that is a valid language tag. Pass a tag or a comma-separated list (e.g. `'en-US'` or `'en, ja'`) to override it, also on a `304` answered by `etagFrom`, or `false` to omit the header. An invalid tag passed here throws a `TypeError`.
+   */
+  contentLanguage?: string | false
   /** Pretty-print the output. Default false. */
   pretty?: boolean
   /**

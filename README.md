@@ -240,10 +240,11 @@ Prefer the object when its fields cover what you need, since it can't misspell a
 
 ## Extra response headers
 
-Two optional headers cover cases that would otherwise need a wrapper around `serveFeed`. Neither is sent by default:
+`serveFeed` sends `Content-Language` in every format when the feed's `language` is a valid language tag, such as `en-US`. An invalid one, such as `en_US`, only leaves the header out. Three options change that header or add others:
 
+- `contentLanguage` overrides `Content-Language` with a language tag or a comma-separated list, such as `'en-US'` or `'en, ja'`, and throws for an invalid tag. `false` omits the header. Set it together with `etagFrom` if a `304` should carry the header too, because that `304` is answered before the feed's `language` is known.
 - `robots` sends `X-Robots-Tag`. `robots: 'noindex'` keeps the feed out of search results, while readers can still fetch it.
-- `contentDisposition` sends `Content-Disposition`. Pass `{ filename: 'feed.xml' }` for `inline; filename="feed.xml"`, add `type: 'attachment'` to make browsers download the feed instead of rendering it, or pass a raw string to send it as-is. A non-ASCII filename also gets an RFC 8187 `filename*`. Control characters in either value throw, so a value taken from user input can't split the header.
+- `contentDisposition` sends `Content-Disposition`. Pass `{ filename: 'feed.xml' }` for `inline; filename="feed.xml"`, add `type: 'attachment'` to make browsers download the feed instead of rendering it, or pass a raw string to send it as-is. A non-ASCII filename also gets an RFC 8187 `filename*`. Control characters in any of these values throw, so a value taken from user input can't split the header.
 
 ```ts
 serveFeed(c, input, {
@@ -407,6 +408,7 @@ All options for `serveFeed(c, input, options?)`:
 | `etagFrom` | `() => string \| Promise<string>` | – | Answer `If-None-Match` from a value that is cheap to get, without resolving `input` or serializing (see [Skipping work on a 304](#skipping-work-on-a-304)) |
 | `lastModified` | `boolean` | `true` | Send `Last-Modified` from `feed.updated`, or from the latest item date when it is unset |
 | `baseUrl` | `string` | request origin | Base for turning relative URLs into absolute ones |
+| `contentLanguage` | `string \| false` | `feed.language` | `Content-Language` header, e.g. `'en-US'`, or `false` to omit (see [Extra response headers](#extra-response-headers)) |
 | `robots` | `string` | – | `X-Robots-Tag` header, e.g. `'noindex'` (see [Extra response headers](#extra-response-headers)) |
 | `contentDisposition` | `string \| ContentDispositionOptions` | – | `Content-Disposition` header, e.g. `{ filename: 'feed.xml' }` (see [Extra response headers](#extra-response-headers)) |
 | `pretty` | `boolean` | `false` | Indent the output for readability |

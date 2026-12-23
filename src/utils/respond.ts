@@ -10,10 +10,30 @@ const ENCODER = new TextEncoder()
 
 export const DEFAULT_CACHE_CONTROL = 'public, max-age=3600'
 
+// The shape of a BCP 47 tag, without checking its subtags against the registry.
+const LANGUAGE_TAG = /^[A-Za-z]{1,8}(?:-[A-Za-z0-9]{1,8})*$/
+
 function assertHeaderSafe(name: string, value: string): void {
   if (hasControlCharacter(value)) {
     throw new TypeError(`hono-feed: ${name} must not contain control characters`)
   }
+}
+
+/** `Content-Language` value for the `contentLanguage` option: a language tag or a comma-separated list of them. */
+function contentLanguageValue(value: string): string {
+  assertHeaderSafe('contentLanguage', value)
+  const tags = value.split(',').map((tag) => tag.trim())
+  if (tags.some((tag) => !LANGUAGE_TAG.test(tag))) {
+    throw new TypeError('hono-feed: contentLanguage must be a language tag or a list of them')
+  }
+  return tags.join(', ')
+}
+
+/**
+ * `Content-Language` value derived from the feed's own `language`. Unlike the `contentLanguage` option, an invalid tag such as `en_US` gives no header instead of throwing: the feed never asked for one.
+ */
+export function feedContentLanguage(language: string | undefined): string | undefined {
+  return language !== undefined && LANGUAGE_TAG.test(language) ? language : undefined
 }
 
 /** `Content-Disposition` value; a non-ASCII name gets an ASCII fallback plus an RFC 8187 `filename*`. */
@@ -30,10 +50,11 @@ export function contentDispositionValue(value: string | ContentDispositionOption
   return parts.join('; ')
 }
 
-/** Headers contributed by the `robots` and `contentDisposition` serve options. */
+/** Headers contributed by the `robots`, `contentDisposition` and `contentLanguage` serve options. */
 export function extraHeaders(options: {
   robots?: string
   contentDisposition?: string | ContentDispositionOptions
+  contentLanguage?: string | false
 }): Record<string, string> {
   const headers: Record<string, string> = {}
   if (options.robots) {
@@ -42,6 +63,9 @@ export function extraHeaders(options: {
   }
   if (options.contentDisposition) {
     headers['Content-Disposition'] = contentDispositionValue(options.contentDisposition)
+  }
+  if (typeof options.contentLanguage === 'string') {
+    headers['Content-Language'] = contentLanguageValue(options.contentLanguage)
   }
   return headers
 }
@@ -116,6 +140,8 @@ export interface RespondOptions {
   vary?: boolean
   /** A ready `Link` header value. */
   link?: string
+  /** A ready `Content-Language` header value. */
+  contentLanguage?: string
   /** Additional ready headers (see `extraHeaders`). */
   extraHeaders?: Record<string, string>
 }
@@ -127,6 +153,7 @@ export function respond(c: Context, body: string, options: RespondOptions): Resp
   if (cacheControl) headers['Cache-Control'] = cacheControl
   if (options.vary) headers.Vary = 'Accept'
   if (options.link) headers.Link = options.link
+  if (options.contentLanguage) headers['Content-Language'] = options.contentLanguage
   Object.assign(headers, options.extraHeaders)
 
   // etagFrom already gave us the canonical tag; don't also hash the body.
